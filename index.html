@@ -23,7 +23,11 @@ const $=id=>document.getElementById(id),app=$('app'),levels=['Lembrar','Compreen
 const skills=['Identificar algarismos','Explicar o valor posicional','Somar por ordem','Comparar números','Julgar justificativas','Formar números com pistas']
 let skill=-1
 let active=false,n=4,teams=1,r,scores,results,clock,start,locked,key,why,check,turn
-function board(d){return '<div class="grid">'+Array.from({length:n},(_,i)=>{let j=n-i-1;return '<div class="cell" style="--c:'+colors[j]+'">'+abbr[j]+'<em>'+orders[j]+'</em>'+(d?'<b>'+d[i]+'</b>':'<input aria-label="'+orders[j]+'" maxlength="1" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,\'\')">')+'</div>'}).join('')+'</div>'}
+let previous=''
+function board(d){
+const options=['012','021','102','120','201'].filter(v=>v!==previous)
+previous=options[rand(options.length)]
+return '<div style="color:#ffdc86;font-size:15px">Casas misturadas! Observe as siglas antes de responder.</div>'+ '<div class="grid">'+Array.from({length:n},(_,i)=>{let j=n-i-1;if(j<3)j=Number(previous[2-j]);i=n-j-1;return '<div class="cell" style="--c:'+colors[j]+'">'+abbr[j]+'<em>'+orders[j]+'</em>'+(d?'<b>'+d[i]+'</b>':'<input data-place="'+j+'" aria-label="'+orders[j]+'" maxlength="1" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,\'\')">')+'</div>'}).join('')+'</div>'}
 function home(){active=false;app.innerHTML='<span class="tag">Missão nas alturas • 12 desafios</span><h2>Voe com Aurora e R.O.M.!</h2><div id="demo"></div><p>Leia o quadro e resolva os desafios. Cada acerto vale uma estrela e 10 pontos!</p><label class="skill">Habilidade <select id="skill" onchange="demo()"><option>Todas as habilidades</option>'+levels.map((l,i)=>'<option>'+l+' • '+skills[i]+'</option>').join('')+'</select></label><label>Modo <select id="mode"><option>Individual</option><option>2 equipes</option></select></label><label><input type="checkbox" id="timer"> Usar relógio</label><p><button class="go" onclick="begin()">Iniciar voo →</button></p>';$('skill').selectedIndex=skill+1;$('mode').selectedIndex=teams-1;demo()}
 function demo(){skill=$('skill').selectedIndex-1;n=4;$('demo').innerHTML=board('386524'.slice(-n))}
 function begin(){teams=$('mode').selectedIndex+1;clock=$('timer').checked;active=true;r=0;scores=[0,0];results=[];round()}
@@ -45,7 +49,7 @@ app.innerHTML='<div class="row"><span class="tag">'+(r+1)+'/12 • '+levels[l]+'
 if(l===5){$('answers').innerHTML='<button class="go" onclick="submitNumber()">Conferir número</button>';return}
 shuffle(opts).forEach(z=>{let el=document.createElement('button');el.className=l===4?'long':'choice';el.textContent=l===4?z:fmt(z);el.dataset.right=z===key;el.onclick=()=>finish(z===key,el);$('answers').append(el)})
 }
-function submitNumber(){let s=Array.from(app.querySelectorAll('input'),e=>e.value).join('');if(s.length!==n||s[0]==='0'){$('note').textContent='Preencha todas as casas. Comece com um algarismo de 1 a 9.';return}finish(check(s))}
+function submitNumber(){let s=Array.from(app.querySelectorAll('input')).sort((a,b)=>b.dataset.place-a.dataset.place).map(e=>e.value).join('');if(s.length!==n||s[0]==='0'){$('note').textContent='Preencha todas as casas. Na casa '+abbr[n-1]+', use um algarismo de 1 a 9.';return}finish(check(s));$('note').insertAdjacentHTML('afterbegin','Você formou '+fmt(s)+'.<br>')}
 function finish(ok,el){if(locked)return;locked=true;results.push(ok);if(ok)scores[turn]+=10;app.querySelectorAll('button,input').forEach(e=>{e.disabled=true;if(e.dataset.right==='true')e.classList.add('good')});if(el&&!ok)el.classList.add('bad');$('note').innerHTML='<b>'+(ok?'⭐ Estrela conquistada! +10 pontos':'Aurora dá uma pista!')+'</b> '+why+'<br><button class="go" onclick="next()">'+(r===11?'Ver resultado':'Avançar →')+'</button>'}
 function next(){if(++r<12)return round();active=false;app.innerHTML='<span class="tag">Voo concluído</span><h2>'+score()+'</h2>'+(teams===2?(scores[0]===scores[1]?'Empate!':'Vitória da equipe '+(scores[0]>scores[1]?'Azul':'Coral')+'!'):'Acertos do primeiro desafio ao último')+(skill<0?levels:[levels[skill]]).map((l,k)=>'<p>'+l+'　'+results.slice(k*2,skill<0?k*2+2:12).map((v,i)=>(teams===2?(i%2?'Coral ':'Azul '):'')+(v?'✓':'Rever')).join(' • ')+'</p>').join('')+'<button onclick="home()">Jogar novamente</button>'}
 home()
